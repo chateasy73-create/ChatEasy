@@ -11,9 +11,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -113,16 +113,70 @@ fun HomeScreenContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("ChatEasy", fontWeight = FontWeight.Bold) },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.Person,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            "ChatEasy",
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 18.sp
+                        )
+                    }
+                },
                  actions = {
                     IconButton(onClick = onSettingsClick) {
                         Icon(Icons.Default.Settings, contentDescription = "Settings")
                     }
-                    IconButton(onClick = { /* TODO: Implement Search */ }) {
-                        Icon(Icons.Default.Search, contentDescription = "Search")
-                    }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent
+                )
             )
+        },
+//        floatingActionButton = {
+//            FloatingActionButton(
+//                onClick = { /* TODO: Implement New Chat */ },
+//                containerColor = Color(0xFF0066CC),
+//                contentColor = Color.White,
+//                shape = RoundedCornerShape(16.dp),
+//                modifier = Modifier.padding(bottom = 16.dp, end = 8.dp)
+//            ) {
+//                Icon(Icons.Default.Edit, contentDescription = "New Message")
+//            }
+//        },
+        bottomBar = {
+            NavigationBar(
+                containerColor = Color.White,
+                tonalElevation = 8.dp
+            ) {
+                NavigationBarItem(
+                    selected = true,
+                    onClick = { },
+                    icon = { Icon(Icons.Default.ChatBubble, contentDescription = null) },
+                    label = { Text("MESSAGES", fontWeight = FontWeight.Bold, fontSize = 10.sp) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = Color(0xFF0066CC),
+                        selectedTextColor = Color(0xFF0066CC),
+                        unselectedIconColor = Color.Gray,
+                        unselectedTextColor = Color.Gray,
+                        indicatorColor = Color.Transparent
+                    )
+                )
+            }
         }
     ) { padding ->
         Box(
@@ -153,26 +207,33 @@ fun HomeScreenContent(
                         modifier = Modifier.align(Alignment.Center)
                     )
                 }
-                state.contacts.isEmpty() -> {
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text("No contacts found", style = MaterialTheme.typography.bodyLarge)
-                        Text("Invite friends to start chatting!", style = MaterialTheme.typography.bodySmall)
-                    }
-                }
                 else -> {
-                    LazyColumn(modifier = Modifier.fillMaxSize()) {
-                        items(state.contacts) { contact ->
-                            ContactItem(contact = contact) {
-                                onContactClick(contact)
-                            }
-                            HorizontalDivider(
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                                thickness = 0.5.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        // Header Section
+                        Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
+                            Text(
+                                "Messages",
+                                style = MaterialTheme.typography.displaySmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF1A1A1A)
                             )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                "Catch up with your recent ethereal dialogues.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.Gray
+                            )
+                        }
+
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(vertical = 8.dp)
+                        ) {
+                            items(state.contacts) { contact ->
+                                ContactItem(contact = contact) {
+                                    onContactClick(contact)
+                                }
+                            }
                         }
                     }
                 }
@@ -187,41 +248,106 @@ fun ContactItem(contact: ChatUser, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(16.dp),
+            .padding(horizontal = 24.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Profile Picture Placeholder
-        Box(
-            modifier = Modifier
-                .size(50.dp)
-                .clip(CircleShape)
-                .background(getRandomColor(contact.name)),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = contact.name.take(1).uppercase(),
-                color = Color.White,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
+        // Profile Picture with Status Indicator
+        Box(modifier = Modifier.size(60.dp)) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(getRandomColor(contact.name)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = contact.name.take(1).uppercase(),
+                    color = Color.White,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            
+            // Status Dot
+            Box(
+                modifier = Modifier
+                    .size(16.dp)
+                    .clip(CircleShape)
+                    .background(Color.White)
+                    .align(Alignment.BottomEnd)
+                    .padding(2.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .background(Color(0xFF0066CC))
+                )
+            }
         }
 
         Spacer(modifier = Modifier.width(16.dp))
 
-        Column(modifier = Modifier.weight(1.1f)) {
-            Text(
-                text = contact.name,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = contact.lastMessage.ifEmpty { "Tap to start a conversation" },
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (contact.lastMessage.isEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+        Column(modifier = Modifier.weight(1f)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = contact.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF1A1A1A)
+                )
+                
+                Text(
+                    text = when(contact.uid) {
+                        "1" -> "12:45 PM"
+                        "2" -> "YESTERDAY"
+                        "3" -> "OCT 24"
+                        else -> "OCT 21"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (contact.uid == "1") Color(0xFF0066CC) else Color.Gray,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            
+            Spacer(modifier = Modifier.height(4.dp))
+            
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = contact.lastMessage.ifEmpty { 
+                        when(contact.uid) {
+                            "1" -> "The editorial draft look..."
+                            "2" -> "Let's connect on the new fl..."
+                            "3" -> "The presentation was very ..."
+                            else -> "Tap to start a conversation"
+                        }
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.Gray,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                
+                // Unread Dot
+                if (contact.uid == "1") {
+                    Box(
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF0066CC))
+                    )
+                }
+            }
         }
     }
 }
@@ -240,9 +366,11 @@ private fun getRandomColor(seed: String): Color {
 fun HomeScreenPreview() {
     ChatEasyTheme {
         val mockContacts = listOf(
-            ChatUser(uid = "1", name = "Alice", lastMessage = "Hey there!"),
-            ChatUser(uid = "2", name = "Bob", lastMessage = ""),
-            ChatUser(uid = "3", name = "Charlie", lastMessage = "Seen any good movies lately?")
+            ChatUser(uid = "1", name = "Elena Thorne", lastMessage = "The editorial draft look..."),
+            ChatUser(uid = "2", name = "Marcus Chen", lastMessage = "Let's connect on the new fl..."),
+            ChatUser(uid = "3", name = "Sophia Aris", lastMessage = "The presentation was very ..."),
+            ChatUser(uid = "4", name = "Julian Vane", lastMessage = "Did you get a chance to re..."),
+            ChatUser(uid = "5", name = "Sarah Jenkins", lastMessage = "Thanks for the feedback o...")
         )
         HomeScreenContent(
             state = HomeScreenState(contacts = mockContacts),
