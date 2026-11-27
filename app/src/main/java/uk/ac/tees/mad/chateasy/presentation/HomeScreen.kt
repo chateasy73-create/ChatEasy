@@ -28,6 +28,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import uk.ac.tees.mad.chateasy.ViewModel.AppViewModel
 import uk.ac.tees.mad.chateasy.ViewModel.HomeScreenState
 import uk.ac.tees.mad.chateasy.model.ChatUser
@@ -302,12 +306,7 @@ fun ContactItem(contact: ChatUser, onClick: () -> Unit) {
                 )
                 
                 Text(
-                    text = when(contact.uid) {
-                        "1" -> "12:45 PM"
-                        "2" -> "YESTERDAY"
-                        "3" -> "OCT 24"
-                        else -> "OCT 21"
-                    },
+                    text = formatTimestamp(contact.lastMessageTimestamp),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (contact.uid == "1") Color(0xFF0066CC) else Color.Gray,
                     fontWeight = FontWeight.SemiBold
@@ -365,12 +364,13 @@ private fun getRandomColor(seed: String): Color {
 @Composable
 fun HomeScreenPreview() {
     ChatEasyTheme {
+        val currentTime = System.currentTimeMillis()
         val mockContacts = listOf(
-            ChatUser(uid = "1", name = "Elena Thorne", lastMessage = "The editorial draft look..."),
-            ChatUser(uid = "2", name = "Marcus Chen", lastMessage = "Let's connect on the new fl..."),
-            ChatUser(uid = "3", name = "Sophia Aris", lastMessage = "The presentation was very ..."),
-            ChatUser(uid = "4", name = "Julian Vane", lastMessage = "Did you get a chance to re..."),
-            ChatUser(uid = "5", name = "Sarah Jenkins", lastMessage = "Thanks for the feedback o...")
+            ChatUser(uid = "1", name = "Elena Thorne", lastMessage = "The editorial draft look...", lastMessageTimestamp = currentTime),
+            ChatUser(uid = "2", name = "Marcus Chen", lastMessage = "Let's connect on the new fl...", lastMessageTimestamp = currentTime - 86400000),
+            ChatUser(uid = "3", name = "Sophia Aris", lastMessage = "The presentation was very ...", lastMessageTimestamp = currentTime - 86400000 * 3),
+            ChatUser(uid = "4", name = "Julian Vane", lastMessage = "Did you get a chance to re...", lastMessageTimestamp = currentTime - 86400000 * 5),
+            ChatUser(uid = "5", name = "Sarah Jenkins", lastMessage = "Thanks for the feedback o...", lastMessageTimestamp = currentTime - 86400000 * 7)
         )
         HomeScreenContent(
             state = HomeScreenState(contacts = mockContacts),

@@ -5,5 +5,6 @@ data class ChatUser(
     val name: String = "",
     val email: String = "",
     val phoneNumber: String = "",
-    val lastMessage: String = ""
+    val lastMessage: String = "",
+    val lastMessageTimestamp: Long = 0L
 )
