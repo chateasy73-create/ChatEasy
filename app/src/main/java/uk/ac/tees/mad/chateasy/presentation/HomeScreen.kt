@@ -222,11 +222,7 @@ fun HomeScreenContent(
                                 color = Color(0xFF1A1A1A)
                             )
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                "Catch up with your recent ethereal dialogues.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Color.Gray
-                            )
+
                         }
 
                         LazyColumn(
@@ -272,22 +268,7 @@ fun ContactItem(contact: ChatUser, onClick: () -> Unit) {
                 )
             }
             
-            // Status Dot
-            Box(
-                modifier = Modifier
-                    .size(16.dp)
-                    .clip(CircleShape)
-                    .background(Color.White)
-                    .align(Alignment.BottomEnd)
-                    .padding(2.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(CircleShape)
-                        .background(Color(0xFF0066CC))
-                )
-            }
+
         }
 
         Spacer(modifier = Modifier.width(16.dp))
