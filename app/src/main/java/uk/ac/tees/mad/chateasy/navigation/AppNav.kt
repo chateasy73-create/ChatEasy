@@ -14,10 +14,8 @@ import uk.ac.tees.mad.chateasy.presentation.SettingsScreen
 import uk.ac.tees.mad.chateasy.presentation.SplashScreen
 
 @Composable
-fun AppNav() {
+fun AppNav(viewModel: AppViewModel) {
     val navController = rememberNavController()
-    val repo = RepoImpl()
-    val viewModel: AppViewModel = viewModel(factory = AppViewModel.Factory(repo))
     
     NavHost(navController = navController, startDestination = Routes.splash) {
         composable(Routes.splash) {

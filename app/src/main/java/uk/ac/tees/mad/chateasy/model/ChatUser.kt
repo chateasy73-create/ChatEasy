@@ -5,6 +5,7 @@ data class ChatUser(
     val name: String = "",
     val email: String = "",
     val phoneNumber: String = "",
+    val fcmToken: String = "",
     val lastMessage: String = "",
     val lastMessageTimestamp: Long = 0L
 )

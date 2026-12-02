@@ -16,6 +16,8 @@ import com.google.firebase.messaging.RemoteMessage
 import uk.ac.tees.mad.chateasy.MainActivity
 import uk.ac.tees.mad.chateasy.R
 
+import uk.ac.tees.mad.chateasy.utils.NotificationHelper
+
 class FCMService : FirebaseMessagingService() {
 
     override fun onNewToken(token: String) {
@@ -26,12 +28,12 @@ class FCMService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
-        Log.d("FCMService", "Message Received: ${message.data}")
+        android.util.Log.d("FCMService", "Message Received from FCM: ${message.messageId}")
         
         val title = message.notification?.title ?: message.data["title"] ?: "New Message"
         val body = message.notification?.body ?: message.data["body"] ?: ""
         
-        sendNotification(title, body)
+        NotificationHelper(applicationContext).showNotification(title, body)
     }
 
     private fun updateTokenInFirestore(token: String) {
@@ -46,36 +48,5 @@ class FCMService : FirebaseMessagingService() {
             .addOnFailureListener { e ->
                 Log.e("FCMService", "Failed to update token", e)
             }
-    }
-
-    private fun sendNotification(title: String, messageBody: String) {
-        val intent = Intent(this, MainActivity::class.java)
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        val pendingIntent = PendingIntent.getActivity(
-            this, 0, intent,
-            PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val channelId = "chat_messages"
-        val notificationBuilder = NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(android.R.drawable.ic_dialog_info) // Fallback icon
-            .setContentTitle(title)
-            .setContentText(messageBody)
-            .setAutoCancel(true)
-            .setContentIntent(pendingIntent)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-
-        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                channelId,
-                "Chat Messages",
-                NotificationManager.IMPORTANCE_HIGH
-            )
-            notificationManager.createNotificationChannel(channel)
-        }
-
-        notificationManager.notify(System.currentTimeMillis().toInt(), notificationBuilder.build())
     }
 }

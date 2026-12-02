@@ -10,6 +10,11 @@ import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import okhttp3.*
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import java.io.IOException
 
 import uk.ac.tees.mad.chateasy.data.Repo
 import uk.ac.tees.mad.chateasy.model.ChatMessage
@@ -85,7 +90,8 @@ class RepoImpl : Repo {
                         uid = doc.getString("uid") ?: "",
                         name = contactName,
                         email = doc.getString("email") ?: "",
-                        phoneNumber = firestorePhoneNumber
+                        phoneNumber = firestorePhoneNumber,
+                        fcmToken = doc.getString("fcmToken") ?: ""
                     )
                 }
 
@@ -145,16 +151,79 @@ class RepoImpl : Repo {
         )
 
         firestore.collection("messages").add(chatMessage)
-            .apply {
-                // No need to explicitly handle offline case as Firestore queues it.
-            }
             .addOnSuccessListener {
+                android.util.Log.d("RepoImpl", "Message saved to Firestore. Fetching receiver token for: $receiverId")
+                // Get receiver's token and send push notification
+                firestore.collection("user").document(receiverId).get()
+                    .addOnSuccessListener { document ->
+                        val receiverToken = document.getString("fcmToken")
+                        if (!receiverToken.isNullOrEmpty()) {
+                            android.util.Log.d("RepoImpl", "Receiver token found: $receiverToken. Sending FCM...")
+                            sendPushNotification(receiverToken, message)
+                        } else {
+                            android.util.Log.w("RepoImpl", "Receiver token NOT FOUND in Firestore for: $receiverId")
+                        }
+                    }
+                    .addOnFailureListener { e ->
+                        android.util.Log.e("RepoImpl", "Failed to get receiver document", e)
+                    }
                 trySend(ResultState.Succes("Message Sent"))
             }
             .addOnFailureListener { e ->
                 trySend(ResultState.error(e.localizedMessage ?: "Failed to send message"))
             }
         awaitClose {  }
+    }
+
+    private fun sendPushNotification(token: String, message: String) {
+        val client = OkHttpClient()
+        val json = JSONObject()
+        val data = JSONObject()
+        val notification = JSONObject()
+
+        try {
+            notification.put("title", "New Message")
+            notification.put("body", message)
+            
+            data.put("title", "New Message")
+            data.put("body", message)
+            
+            json.put("to", token)
+            json.put("notification", notification)
+            json.put("data", data)
+
+            val mediaType = "application/json; charset=utf-8".toMediaType()
+            val requestBody = json.toString().toRequestBody(mediaType)
+
+            // NOTE: This uses the Legacy FCM API. A Server Key is required.
+            // For production, this should be handled by a Cloud Function to keep the key secure.
+            val serverKey = "YOUR_FCM_SERVER_KEY_HERE" 
+            
+            if (serverKey == "YOUR_FCM_SERVER_KEY_HERE") {
+                android.util.Log.e("RepoImpl", "CRITICAL: FCM Server Key is still a placeholder. Notifications will NOT work.")
+                return
+            }
+
+            val request = Request.Builder()
+                .url("https://fcm.googleapis.com/fcm/send")
+                .post(requestBody)
+                .addHeader("Authorization", "key=$serverKey")
+                .addHeader("Content-Type", "application/json")
+                .build()
+
+            client.newCall(request).enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    android.util.Log.e("RepoImpl", "FCM Send Failed", e)
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    android.util.Log.d("RepoImpl", "FCM Send Response: ${response.code}")
+                    response.close()
+                }
+            })
+        } catch (e: Exception) {
+            android.util.Log.e("RepoImpl", "FCM Preparation Failed", e)
+        }
     }
 
     override fun getMessages(receiverId: String): Flow<ResultState<List<ChatMessage>>> = callbackFlow {
@@ -189,6 +258,54 @@ class RepoImpl : Repo {
             }
 
         awaitClose { registration.remove() }
+    }
+
+    override fun getNewMessages(): Flow<ChatMessage> = callbackFlow {
+        val currentUid = auth.currentUser?.uid ?: run {
+            android.util.Log.w("RepoImpl", "getNewMessages: No current UID. Listener aborted.")
+            return@callbackFlow
+        }
+        
+        android.util.Log.d("RepoImpl", "Starting global message listener for: $currentUid")
+        var isInitialSnapshot = true
+
+        val registration = firestore.collection("messages")
+            .whereEqualTo("receiverId", currentUid)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    android.util.Log.e("RepoImpl", "Snapshot listener error", error)
+                    return@addSnapshotListener
+                }
+                
+                if (snapshot != null) {
+                    android.util.Log.d("RepoImpl", "Snapshot received. isInitial: $isInitialSnapshot, ChangeCount: ${snapshot.documentChanges.size}")
+                    
+                    if (isInitialSnapshot) {
+                        isInitialSnapshot = false
+                        android.util.Log.d("RepoImpl", "Skipping initial snapshot load...")
+                        return@addSnapshotListener
+                    }
+
+                    for (change in snapshot.documentChanges) {
+                        if (change.type == com.google.firebase.firestore.DocumentChange.Type.ADDED) {
+                            val doc = change.document
+                            val message = ChatMessage(
+                                senderId = doc.getString("senderId") ?: "",
+                                receiverId = doc.getString("receiverId") ?: "",
+                                chatId = doc.getString("chatId") ?: "",
+                                message = doc.getString("message") ?: "",
+                                timestamp = doc.getLong("timestamp") ?: 0L
+                            )
+                            android.util.Log.d("RepoImpl", "NEW MESSAGE RECEIVED: ${message.message}")
+                            trySend(message)
+                        }
+                    }
+                }
+            }
+        awaitClose { 
+            android.util.Log.d("RepoImpl", "Closing global message listener...")
+            registration.remove() 
+        }
     }
     override suspend fun registerUser(userdata: UserData): Flow<ResultState<String>> =
         callbackFlow {

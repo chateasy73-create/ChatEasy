@@ -6,6 +6,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.launch
 import uk.ac.tees.mad.chateasy.data.Repo
 import uk.ac.tees.mad.chateasy.model.ChatUser
@@ -13,7 +14,35 @@ import uk.ac.tees.mad.chateasy.model.ResultState
 import uk.ac.tees.mad.chateasy.model.ChatMessage
 import uk.ac.tees.mad.chateasy.model.UserData
 
+import uk.ac.tees.mad.chateasy.utils.NotificationHelper
+
 class AppViewModel(savedStateHandle: SavedStateHandle, private val repo: Repo) : ViewModel() {
+    private var notificationHelper: NotificationHelper? = null
+    private var messageJob: kotlinx.coroutines.Job? = null
+
+    init {
+        updateToken()
+    }
+
+    fun initNotificationHelper(context: android.content.Context) {
+        if (notificationHelper == null) {
+            notificationHelper = NotificationHelper(context.applicationContext)
+            startMessageListener()
+        }
+    }
+
+    private fun startMessageListener() {
+        messageJob?.cancel()
+        messageJob = viewModelScope.launch {
+            repo.getNewMessages().collect { message ->
+                notificationHelper?.showNotification(
+                    title = "New Message",
+                    message = message.message
+                )
+            }
+        }
+    }
+
     private val _authScreenState = mutableStateOf(AuthScreenState())
     val authScreenState = _authScreenState
 
@@ -43,6 +72,7 @@ class AppViewModel(savedStateHandle: SavedStateHandle, private val repo: Repo) :
                                 success = true,
                                 userdata = result.data
                             )
+                        startMessageListener()
                     }
 
                     is ResultState.error -> {
@@ -75,6 +105,7 @@ class AppViewModel(savedStateHandle: SavedStateHandle, private val repo: Repo) :
                                 success = true,
                                 userdata = result.data
                             )
+                        startMessageListener()
                     }
 
                     is ResultState.error -> {
@@ -147,6 +178,16 @@ class AppViewModel(savedStateHandle: SavedStateHandle, private val repo: Repo) :
     fun updateFcmToken(token: String) {
         viewModelScope.launch {
             repo.updateFcmToken(token).collect { /* Handle result if needed */ }
+        }
+    }
+
+    private fun updateToken() {
+        FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+            if (task.isSuccessful) {
+                task.result?.let { token ->
+                    updateFcmToken(token)
+                }
+            }
         }
     }
 
