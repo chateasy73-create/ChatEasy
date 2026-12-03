@@ -25,6 +25,8 @@ import uk.ac.tees.mad.chateasy.ViewModel.AppViewModel
 import uk.ac.tees.mad.chateasy.ViewModel.SettingsScreenState
 import uk.ac.tees.mad.chateasy.navigation.Routes
 import uk.ac.tees.mad.chateasy.ui.theme.ChatEasyTheme
+import uk.ac.tees.mad.chateasy.utils.BackgroundUtils
+import androidx.compose.foundation.isSystemInDarkTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,12 +43,14 @@ fun SettingsScreen(viewModel: AppViewModel, navController: NavController) {
         }
     }
 
-    SettingsScreenContent(
-        state = state,
-        onBack = { navController.popBackStack() },
-        onClearCache = { viewModel.clearCache() },
-        onLogout = { viewModel.logout() }
-    )
+    Box(modifier = Modifier.fillMaxSize().then(BackgroundUtils.brandBackground())) {
+        SettingsScreenContent(
+            state = state,
+            onBack = { navController.popBackStack() },
+            onClearCache = { viewModel.clearCache() },
+            onLogout = { viewModel.logout() }
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -58,18 +62,27 @@ fun SettingsScreenContent(
     onLogout: () -> Unit
 ) {
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text("Settings", fontWeight = FontWeight.Bold) },
+                title = { 
+                    Text(
+                        "Settings", 
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (isSystemInDarkTheme()) Color.White else Color(0xFF1E293B)
+                    ) 
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack, 
+                            contentDescription = "Back",
+                            tint = if (isSystemInDarkTheme()) Color.White else Color(0xFF1E293B)
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.White,
-                    titleContentColor = Color.Black,
-                    navigationIconContentColor = Color.Black
+                    containerColor = Color.White.copy(alpha = 0.5f)
                 )
             )
         }
@@ -78,47 +91,40 @@ fun SettingsScreenContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(Color(0xFFF8F9FA))
         ) {
             if (state.isLoading) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Color(0xFF0066CC))
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = Color(0xFF6366F1))
             }
 
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Settings Sections
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SettingsItem(
-                        icon = Icons.Default.Delete,
-                        title = "Clear chat cache",
-                        subtitle = "Release local storage space.",
-                        showSuccess = state.cacheCleared,
-                        onClick = onClearCache
-                    )
-                    
-                    Spacer(modifier = Modifier.height(8.dp))
-                    
-                    SettingsItem(
-                        icon = Icons.Default.ExitToApp,
-                        title = "Logout",
-                        subtitle = "Sign out of ChatEasy.",
-                        titleColor = Color.Red,
-                        iconColor = Color.Red,
-                        onClick = onLogout
-                    )
-                }
+                Text(
+                    "Account",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isSystemInDarkTheme()) Color.White else Color(0xFF1E293B)
+                )
                 
-                state.error?.let {
-                    Text(
-                        text = it,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(horizontal = 8.dp)
-                    )
-                }
+                SettingsItem(
+                    icon = Icons.Default.Delete,
+                    title = "Clear chat cache",
+                    subtitle = "Release local storage space.",
+                    showSuccess = state.cacheCleared,
+                    onClick = onClearCache
+                )
+
+                SettingsItem(
+                    icon = Icons.Default.ExitToApp,
+                    title = "Logout",
+                    subtitle = "Sign out of ChatEasy.",
+                    titleColor = Color(0xFFEF4444),
+                    iconColor = Color(0xFFEF4444),
+                    onClick = onLogout
+                )
             }
         }
     }
@@ -129,16 +135,18 @@ fun SettingsItem(
     icon: ImageVector,
     title: String,
     subtitle: String,
-    titleColor: Color = Color.Black,
-    iconColor: Color = Color(0xFF0066CC),
+    titleColor: Color = Color.Unspecified,
+    iconColor: Color = Color(0xFF6366F1),
     showSuccess: Boolean = false,
     onClick: () -> Unit
 ) {
+    val isDark = isSystemInDarkTheme()
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = Color.White
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White.copy(alpha = if (isDark) 0.1f else 0.7f),
+        border = null
     ) {
         Row(
             modifier = Modifier
@@ -165,23 +173,36 @@ fun SettingsItem(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = titleColor,
+                    color = if (titleColor == Color.Unspecified) (if (isDark) Color.White else Color(0xFF1E293B)) else titleColor,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
                     text = if (showSuccess) "Done! Cache cleared." else subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (showSuccess) Color(0xFF00C853) else Color.Gray
+                    color = if (showSuccess) Color(0xFF10B981) else (if (isDark) Color.White.copy(alpha = 0.6f) else Color.Gray)
                 )
             }
         }
     }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, name = "Light Mode")
 @Composable
 fun SettingsScreenPreview() {
-    ChatEasyTheme {
+    ChatEasyTheme(darkTheme = false) {
+        SettingsScreenContent(
+            state = SettingsScreenState(),
+            onBack = {},
+            onClearCache = {},
+            onLogout = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Dark Mode", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun SettingsScreenDarkPreview() {
+    ChatEasyTheme(darkTheme = true) {
         SettingsScreenContent(
             state = SettingsScreenState(),
             onBack = {},

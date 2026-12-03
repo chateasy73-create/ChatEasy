@@ -34,6 +34,8 @@ import uk.ac.tees.mad.chateasy.ViewModel.ChatScreenState
 import uk.ac.tees.mad.chateasy.model.ChatMessage
 import uk.ac.tees.mad.chateasy.model.ChatUser
 import uk.ac.tees.mad.chateasy.ui.theme.ChatEasyTheme
+import uk.ac.tees.mad.chateasy.utils.BackgroundUtils
+import androidx.compose.foundation.isSystemInDarkTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,20 +51,22 @@ fun ChatScreen(viewModel: AppViewModel, userId: String, navController: NavContro
     val homeState by viewModel.homeScreenState
     val receiver = homeState.contacts.find { it.uid == userId }
 
-    ChatScreenContent(
-        state = state,
-        receiver = receiver,
-        currentUid = currentUid,
-        messageText = messageText,
-        onMessageChange = { messageText = it },
-        onBack = { navController.popBackStack() },
-        onSend = {
-            if (messageText.isNotBlank()) {
-                viewModel.sendMessage(userId, messageText)
-                messageText = ""
+    Box(modifier = Modifier.fillMaxSize().then(BackgroundUtils.brandBackground())) {
+        ChatScreenContent(
+            state = state,
+            receiver = receiver,
+            currentUid = currentUid,
+            messageText = messageText,
+            onMessageChange = { messageText = it },
+            onBack = { navController.popBackStack() },
+            onSend = {
+                if (messageText.isNotBlank()) {
+                    viewModel.sendMessage(userId, messageText)
+                    messageText = ""
+                }
             }
-        }
-    )
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -77,6 +81,7 @@ fun ChatScreenContent(
     onSend: () -> Unit
 ) {
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = {
@@ -87,7 +92,7 @@ fun ChatScreenContent(
                                 modifier = Modifier
                                     .size(40.dp)
                                     .clip(CircleShape)
-                                    .background(getRandomColor(receiver?.name ?: "")),
+                                    .background(BackgroundUtils.getRandomColor(receiver?.name ?: "")),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -129,16 +134,15 @@ fun ChatScreenContent(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "More")
+                        Icon(
+                            Icons.Default.ArrowBack, 
+                            contentDescription = "Back",
+                            tint = if (isSystemInDarkTheme()) Color.White else Color(0xFF1E293B)
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.White
+                    containerColor = Color.White.copy(alpha = 0.5f)
                 )
             )
         },
@@ -211,14 +215,15 @@ fun MessageBubble(message: ChatMessage, isCurrentUser: Boolean) {
                 bottomStart = if (isCurrentUser) 16.dp else 4.dp,
                 bottomEnd = if (isCurrentUser) 4.dp else 16.dp
             ),
-            color = if (isCurrentUser) Color(0xFF0066CC) else Color(0xFFE8E8E8)
+            color = if (isCurrentUser) Color(0xFF6366F1) else Color.White.copy(alpha = 0.8f),
+            shadowElevation = 2.dp
         ) {
             Text(
                 text = message.message,
                 modifier = Modifier
                     .padding(horizontal = 16.dp, vertical = 12.dp)
                     .widthIn(max = 280.dp),
-                color = if (isCurrentUser) Color.White else Color(0xFF1A1A1A),
+                color = if (isCurrentUser) Color.White else Color(0xFF1E293B),
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -226,9 +231,9 @@ fun MessageBubble(message: ChatMessage, isCurrentUser: Boolean) {
         Spacer(modifier = Modifier.height(4.dp))
         
         Text(
-            text = if (isCurrentUser) "${formatTimestamp(message.timestamp)} • Read" else formatTimestamp(message.timestamp),
+            text = if (isCurrentUser) "${BackgroundUtils.formatTimestamp(message.timestamp)} • Read" else BackgroundUtils.formatTimestamp(message.timestamp),
             style = MaterialTheme.typography.labelSmall,
-            color = Color.Gray,
+            color = if (isSystemInDarkTheme()) Color.White.copy(alpha = 0.6f) else Color.Gray,
             modifier = Modifier.padding(horizontal = 4.dp)
         )
     }
@@ -241,8 +246,8 @@ fun ChatInput(
     onSend: () -> Unit
 ) {
     Surface(
-        color = Color(0xFFF5F7FA),
-        shadowElevation = 16.dp
+        color = Color.White.copy(alpha = 0.3f),
+        tonalElevation = 0.dp
     ) {
         Row(
             modifier = Modifier
@@ -253,8 +258,8 @@ fun ChatInput(
             Surface(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(24.dp),
-                color = Color.White,
-                border = null
+                color = Color.White.copy(alpha = 0.9f),
+                shadowElevation = 4.dp
             ) {
                 BasicTextField(
                     value = messageText,
@@ -262,6 +267,9 @@ fun ChatInput(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp, vertical = 12.dp),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        color = Color(0xFF1E293B)
+                    ),
                     decorationBox = { innerTextField ->
                         if (messageText.isEmpty()) {
                             Text("Type a message...", color = Color.Gray)
@@ -277,7 +285,7 @@ fun ChatInput(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF0066CC))
+                    .background(Color(0xFF6366F1))
                     .clickable(onClick = onSend, enabled = messageText.isNotBlank()),
                 contentAlignment = Alignment.Center
             ) {
@@ -292,10 +300,10 @@ fun ChatInput(
     }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, name = "Light Mode")
 @Composable
 fun ChatScreenPreview() {
-    ChatEasyTheme {
+    ChatEasyTheme(darkTheme = false) {
         val currentTime = System.currentTimeMillis()
         val mockMessages = listOf(
             ChatMessage(senderId = "2", receiverId = "1", message = "The draft for the new editorial layout is ready. I've focused on the \"Ethereal Dialogue\" theme we discussed.", timestamp = currentTime - 3600000),
@@ -315,34 +323,25 @@ fun ChatScreenPreview() {
     }
 }
 
-private fun getRandomColor(seed: String): Color {
-    val colors = listOf(
-        Color(0xFFEF5350), Color(0xFFEC407A), Color(0xFFAB47BC),
-        Color(0xFF7E57C2), Color(0xFF5C6BC0), Color(0xFF42A5F5),
-        Color(0xFF26A69A), Color(0xFF66BB6A), Color(0xFFFFA726)
-    )
-    return colors[seed.hashCode().coerceAtLeast(0) % colors.size]
-}
-
-fun formatTimestamp(timestamp: Long): String {
-    if (timestamp == 0L) return ""
-    val date = Date(timestamp)
-    val now = Calendar.getInstance()
-    val messageTime = Calendar.getInstance().apply { time = date }
-
-    return when {
-        now.get(Calendar.DATE) == messageTime.get(Calendar.DATE) && 
-        now.get(Calendar.MONTH) == messageTime.get(Calendar.MONTH) && 
-        now.get(Calendar.YEAR) == messageTime.get(Calendar.YEAR) -> {
-            SimpleDateFormat("h:mm a", Locale.getDefault()).format(date)
-        }
-        now.get(Calendar.DATE) - messageTime.get(Calendar.DATE) == 1 &&
-        now.get(Calendar.MONTH) == messageTime.get(Calendar.MONTH) && 
-        now.get(Calendar.YEAR) == messageTime.get(Calendar.YEAR) -> {
-            "YESTERDAY"
-        }
-        else -> {
-            SimpleDateFormat("MMM d", Locale.getDefault()).format(date).uppercase()
-        }
+@Preview(showBackground = true, name = "Dark Mode", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun ChatScreenDarkPreview() {
+    ChatEasyTheme(darkTheme = true) {
+        val currentTime = System.currentTimeMillis()
+        val mockMessages = listOf(
+            ChatMessage(senderId = "2", receiverId = "1", message = "The draft for the new editorial layout is ready. I've focused on the \"Ethereal Dialogue\" theme we discussed.", timestamp = currentTime - 3600000),
+            ChatMessage(senderId = "2", receiverId = "1", message = "Did you have a chance to look at the typography scales?", timestamp = currentTime - 3500000),
+            ChatMessage(senderId = "1", receiverId = "2", message = "Just opened it! The 2.75rem display headers look incredible. It really gives it that premium feel.", timestamp = currentTime - 3400000),
+            ChatMessage(senderId = "2", receiverId = "1", message = "Exactly. Space is the luxury here. I'm thinking of adding a subtle glassmorphism effect to the navigation bars to reinforce the depth. What do you think?", timestamp = currentTime - 3300000)
+        )
+        ChatScreenContent(
+            state = ChatScreenState(messages = mockMessages),
+            receiver = ChatUser(name = "Elena Vance"),
+            currentUid = "1",
+            messageText = "",
+            onMessageChange = {},
+            onBack = {},
+            onSend = {}
+        )
     }
 }

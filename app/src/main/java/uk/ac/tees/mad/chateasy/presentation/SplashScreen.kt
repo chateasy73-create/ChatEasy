@@ -47,9 +47,11 @@ fun SplashScreen(navController: NavController) {
 
 @Composable
 fun SplashScreenContent() {
+    val isDark = androidx.compose.foundation.isSystemInDarkTheme()
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(if (isDark) Color(0xFF0F172A) else Color.White)
             .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -60,7 +62,7 @@ fun SplashScreenContent() {
             modifier = Modifier
                 .size(120.dp)
                 .clip(CircleShape)
-                .background(Color(0xFF0066CC)),
+                .background(if (isDark) Color(0xFF6366F1) else Color(0xFF0066CC)),
             contentAlignment = Alignment.Center
         ) {
             Image(
@@ -76,14 +78,14 @@ fun SplashScreenContent() {
             text = "ChatEasy",
             fontSize = 32.sp,
             fontWeight = FontWeight.Bold,
-            color = Color.Black
+            color = if (isDark) Color.White else Color.Black
         )
 
         Text(
             text = "THE ETHEREAL DIALOGUE",
             fontSize = 12.sp,
             fontWeight = FontWeight.Light,
-            color = Color.Gray,
+            color = if (isDark) Color.White.copy(alpha = 0.6f) else Color.Gray,
             letterSpacing = 2.sp
         )
 
@@ -92,7 +94,7 @@ fun SplashScreenContent() {
         CircularProgressIndicator(
             modifier = Modifier.size(24.dp),
             strokeWidth = 2.dp,
-            color = MaterialTheme.colorScheme.primary
+            color = if (isDark) Color(0xFF6366F1) else MaterialTheme.colorScheme.primary
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -100,7 +102,7 @@ fun SplashScreenContent() {
         Text(
             text = "Securing connection",
             fontSize = 12.sp,
-            color = Color.Gray
+            color = if (isDark) Color.White.copy(alpha = 0.4f) else Color.Gray
         )
 
         Spacer(modifier = Modifier.weight(1f))
@@ -110,16 +112,24 @@ fun SplashScreenContent() {
             fontSize = 10.sp,
             lineHeight = 14.sp,
             fontWeight = FontWeight.Medium,
-            color = Color.LightGray,
+            color = if (isDark) Color.White.copy(alpha = 0.3f) else Color.LightGray,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
     }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, name = "Light Mode")
 @Composable
 fun SplashScreenPreview() {
-    ChatEasyTheme {
+    ChatEasyTheme(darkTheme = false) {
+        SplashScreenContent()
+    }
+}
+
+@Preview(showBackground = true, name = "Dark Mode", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun SplashScreenDarkPreview() {
+    ChatEasyTheme(darkTheme = true) {
         SplashScreenContent()
     }
 }

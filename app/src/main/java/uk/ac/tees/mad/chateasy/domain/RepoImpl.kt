@@ -49,6 +49,7 @@ class RepoImpl : Repo {
         if (currentUid == null) {
             trySend(ResultState.error("User not logged in"))
             close()
+            awaitClose {}
             return@callbackFlow
         }
 
@@ -139,6 +140,7 @@ class RepoImpl : Repo {
         if (currentUid == null) {
             trySend(ResultState.error("User not logged in"))
             close()
+            awaitClose {}
             return@callbackFlow
         }
 
@@ -232,6 +234,7 @@ class RepoImpl : Repo {
         if (currentUid == null) {
             trySend(ResultState.error("User not logged in"))
             close()
+            awaitClose {}
             return@callbackFlow
         }
 
@@ -263,6 +266,7 @@ class RepoImpl : Repo {
     override fun getNewMessages(): Flow<ChatMessage> = callbackFlow {
         val currentUid = auth.currentUser?.uid ?: run {
             android.util.Log.w("RepoImpl", "getNewMessages: No current UID. Listener aborted.")
+            awaitClose {}
             return@callbackFlow
         }
         
@@ -320,6 +324,7 @@ class RepoImpl : Repo {
             if (email.isNullOrEmpty() || password.isNullOrEmpty()) {
                 trySend(ResultState.error("Email or Password cannot be empty"))
                 close()
+                awaitClose {}
                 return@callbackFlow
             }
 
@@ -367,6 +372,7 @@ class RepoImpl : Repo {
             if (email.isNullOrEmpty() || password.isNullOrEmpty()) {
                 trySend(ResultState.error("Email or Password cannot be empty"))
                 close()
+                awaitClose {}
                 return@callbackFlow
             }
 

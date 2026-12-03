@@ -1,6 +1,7 @@
 package uk.ac.tees.mad.chateasy.presentation
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,6 +16,10 @@ import uk.ac.tees.mad.chateasy.ViewModel.AppViewModel
 import uk.ac.tees.mad.chateasy.model.UserData
 import uk.ac.tees.mad.chateasy.navigation.Routes
 import uk.ac.tees.mad.chateasy.ui.theme.ChatEasyTheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import uk.ac.tees.mad.chateasy.utils.BackgroundUtils
 
 @Composable
 fun AuthScreen(viewModel: AppViewModel, navController: NavController) {
@@ -75,81 +80,126 @@ fun AuthContent(
     onToggleMode: () -> Unit,
     onSubmit: () -> Unit
 ) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .then(BackgroundUtils.brandBackground())
     ) {
-        Text(
-            text = if (isLogin) "Login" else "Sign Up",
-            style = MaterialTheme.typography.headlineMedium
-        )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        OutlinedTextField(
-            value = email,
-            onValueChange = onEmailChange,
-            label = { Text("Email") },
-            modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
-        )
-        
-        Spacer(modifier = Modifier.height(8.dp))
-        
-        if (!isLogin) {
-            OutlinedTextField(
-                value = phoneNumber,
-                onValueChange = onPhoneNumberChange,
-                label = { Text("Phone Number") },
-                modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-        }
-
-        OutlinedTextField(
-            value = password,
-            onValueChange = onPasswordChange,
-            label = { Text("Password") },
-            modifier = Modifier.fillMaxWidth(),
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
-        )
-        
-        if (error != null) {
-            Text(
-                text = error,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-        }
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        if (isLoading) {
-            CircularProgressIndicator()
-        } else {
-            Button(
-                onClick = onSubmit,
-                modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .wrapContentHeight(),
+                shape = RoundedCornerShape(28.dp),
+                color = Color.White.copy(alpha = 0.85f),
+                shadowElevation = 16.dp
             ) {
-                Text(text = if (isLogin) "Login" else "Sign Up")
+                Column(
+                    modifier = Modifier.padding(28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = if (isLogin) "Welcome Back" else "Create Account",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color(0xFF1E293B)
+                    )
+                    
+                    Text(
+                        text = if (isLogin) "Sign in to continue" else "Find friends and chat",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.Gray,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 24.dp)
+                    )
+                    
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = onEmailChange,
+                        label = { Text("Email Address") },
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    
+                    if (!isLogin) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = phoneNumber,
+                            onValueChange = onPhoneNumberChange,
+                            label = { Text("Phone Number") },
+                            modifier = Modifier.fillMaxWidth(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = onPasswordChange,
+                        label = { Text("Password") },
+                        modifier = Modifier.fillMaxWidth(),
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    
+                    if (error != null) {
+                        Text(
+                            text = error,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
+                    }
+                    
+                    Spacer(modifier = Modifier.height(28.dp))
+                    
+                    if (isLoading) {
+                        CircularProgressIndicator(color = Color(0xFF6366F1))
+                    } else {
+                        Button(
+                            onClick = onSubmit,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF6366F1)
+                            )
+                        ) {
+                            Text(
+                                text = if (isLogin) "Continue" else "Create account",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp
+                            )
+                        }
+                    }
+                    
+                    TextButton(onClick = onToggleMode, modifier = Modifier.padding(top = 8.dp)) {
+                        Text(
+                            text = if (isLogin) "Don't have an account? Sign Up" else "Already have an account? Login",
+                            color = Color(0xFF6366F1),
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
             }
-        }
-        
-        TextButton(onClick = onToggleMode) {
-            Text(text = if (isLogin) "Don't have an account? Sign Up" else "Already have an account? Login")
         }
     }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, name = "Login Light")
 @Composable
 fun AuthScreenLoginPreview() {
-    ChatEasyTheme {
+    ChatEasyTheme(darkTheme = false) {
         AuthContent(
             isLogin = true,
             email = "user@example.com",
@@ -166,10 +216,50 @@ fun AuthScreenLoginPreview() {
     }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, name = "Login Dark", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun AuthScreenLoginDarkPreview() {
+    ChatEasyTheme(darkTheme = true) {
+        AuthContent(
+            isLogin = true,
+            email = "user@example.com",
+            password = "password",
+            phoneNumber = "",
+            isLoading = false,
+            error = null,
+            onEmailChange = {},
+            onPasswordChange = {},
+            onPhoneNumberChange = {},
+            onToggleMode = {},
+            onSubmit = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "SignUp Light")
 @Composable
 fun AuthScreenSignUpPreview() {
-    ChatEasyTheme {
+    ChatEasyTheme(darkTheme = false) {
+        AuthContent(
+            isLogin = false,
+            email = "",
+            password = "",
+            phoneNumber = "",
+            isLoading = false,
+            error = null,
+            onEmailChange = {},
+            onPasswordChange = {},
+            onPhoneNumberChange = {},
+            onToggleMode = {},
+            onSubmit = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "SignUp Dark", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun AuthScreenSignUpDarkPreview() {
+    ChatEasyTheme(darkTheme = true) {
         AuthContent(
             isLogin = false,
             email = "",

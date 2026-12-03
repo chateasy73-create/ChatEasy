@@ -38,6 +38,8 @@ import uk.ac.tees.mad.chateasy.model.ChatUser
 import uk.ac.tees.mad.chateasy.navigation.Routes
 import uk.ac.tees.mad.chateasy.ui.theme.ChatEasyTheme
 
+import uk.ac.tees.mad.chateasy.utils.BackgroundUtils
+import androidx.compose.foundation.isSystemInDarkTheme
 import com.google.firebase.messaging.FirebaseMessaging
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -92,17 +94,19 @@ fun HomeScreen(viewModel: AppViewModel, navController: NavController) {
         }
     }
 
-    HomeScreenContent(
-        state = state,
-        hasPermission = permissionsGranted,
-        onGrantPermission = { launcher.launch(permissions.toTypedArray()) },
-        onContactClick = { contact ->
-            navController.navigate("${Routes.chat}/${contact.uid}")
-        },
-        onSettingsClick = {
-            navController.navigate(Routes.Setting)
-        }
-    )
+    Box(modifier = Modifier.fillMaxSize().then(BackgroundUtils.brandBackground())) {
+        HomeScreenContent(
+            state = state,
+            hasPermission = permissionsGranted,
+            onGrantPermission = { launcher.launch(permissions.toTypedArray()) },
+            onContactClick = { contact ->
+                navController.navigate("${Routes.chat}/${contact.uid}")
+            },
+            onSettingsClick = {
+                navController.navigate(Routes.Setting)
+            }
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -115,6 +119,7 @@ fun HomeScreenContent(
     onSettingsClick: () -> Unit
 ) {
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = {
@@ -123,7 +128,7 @@ fun HomeScreenContent(
                             modifier = Modifier
                                 .size(32.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -137,13 +142,18 @@ fun HomeScreenContent(
                         Text(
                             "ChatEasy",
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 18.sp
+                            fontSize = 18.sp,
+                            color = if (isSystemInDarkTheme()) Color.White else Color(0xFF1E293B)
                         )
                     }
                 },
                  actions = {
                     IconButton(onClick = onSettingsClick) {
-                        Icon(Icons.Default.Settings, contentDescription = "Settings")
+                        Icon(
+                            Icons.Default.Settings, 
+                            contentDescription = "Settings",
+                            tint = if (isSystemInDarkTheme()) Color.White else Color(0xFF1E293B)
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -164,8 +174,8 @@ fun HomeScreenContent(
 //        },
         bottomBar = {
             NavigationBar(
-                containerColor = Color.White,
-                tonalElevation = 8.dp
+                containerColor = Color.White.copy(alpha = 0.5f),
+                tonalElevation = 0.dp
             ) {
                 NavigationBarItem(
                     selected = true,
@@ -173,8 +183,8 @@ fun HomeScreenContent(
                     icon = { Icon(Icons.Default.ChatBubble, contentDescription = null) },
                     label = { Text("MESSAGES", fontWeight = FontWeight.Bold, fontSize = 10.sp) },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = Color(0xFF0066CC),
-                        selectedTextColor = Color(0xFF0066CC),
+                        selectedIconColor = Color(0xFF6366F1),
+                        selectedTextColor = Color(0xFF6366F1),
                         unselectedIconColor = Color.Gray,
                         unselectedTextColor = Color.Gray,
                         indicatorColor = Color.Transparent
@@ -194,15 +204,21 @@ fun HomeScreenContent(
                         modifier = Modifier.align(Alignment.Center).padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("Contacts permission is required to find friends.")
+                        Text(
+                            "Contacts permission is required to find friends.",
+                            color = if (isSystemInDarkTheme()) Color.White else Color(0xFF1E293B)
+                        )
                         Spacer(modifier = Modifier.height(8.dp))
-                        Button(onClick = onGrantPermission) {
+                        Button(
+                            onClick = onGrantPermission,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6366F1))
+                        ) {
                             Text("Grant Permission")
                         }
                     }
                 }
                 state.isLoading -> {
-                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = Color(0xFF6366F1))
                 }
                 state.error != null -> {
                     Text(
@@ -219,7 +235,7 @@ fun HomeScreenContent(
                                 "Messages",
                                 style = MaterialTheme.typography.displaySmall,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Color(0xFF1A1A1A)
+                                color = if (isSystemInDarkTheme()) Color.White else Color(0xFF1E293B)
                             )
                             Spacer(modifier = Modifier.height(8.dp))
 
@@ -244,20 +260,24 @@ fun HomeScreenContent(
 
 @Composable
 fun ContactItem(contact: ChatUser, onClick: () -> Unit) {
-    Row(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White.copy(alpha = 0.61f),
+        onClick = onClick
     ) {
-        // Profile Picture with Status Indicator
-        Box(modifier = Modifier.size(60.dp)) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Profile Picture
             Box(
                 modifier = Modifier
                     .size(56.dp)
                     .clip(CircleShape)
-                    .background(getRandomColor(contact.name)),
+                    .background(BackgroundUtils.getRandomColor(contact.name)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -267,84 +287,83 @@ fun ContactItem(contact: ChatUser, onClick: () -> Unit) {
                     fontWeight = FontWeight.Bold
                 )
             }
-            
 
-        }
+            Spacer(modifier = Modifier.width(16.dp))
 
-        Spacer(modifier = Modifier.width(16.dp))
-
-        Column(modifier = Modifier.weight(1f)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = contact.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1A1A1A)
-                )
-                
-                Text(
-                    text = formatTimestamp(contact.lastMessageTimestamp),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (contact.uid == "1") Color(0xFF0066CC) else Color.Gray,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-            
-            Spacer(modifier = Modifier.height(4.dp))
-            
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = contact.lastMessage.ifEmpty { 
-                        when(contact.uid) {
-                            "1" -> "The editorial draft look..."
-                            "2" -> "Let's connect on the new fl..."
-                            "3" -> "The presentation was very ..."
-                            else -> "Tap to start a conversation"
-                        }
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.Gray,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                
-                // Unread Dot
-                if (contact.uid == "1") {
-                    Box(
-                        modifier = Modifier
-                            .padding(start = 8.dp)
-                            .size(10.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF0066CC))
+            // ✅ NOW weight works because it's inside Row
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = contact.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
                     )
+
+                    Text(
+                        text = BackgroundUtils.formatTimestamp(contact.lastMessageTimestamp),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = contact.lastMessage.ifEmpty { "Tap to start chatting" },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    if (contact.uid == "1") {
+                        Box(
+                            modifier = Modifier
+                                .padding(start = 8.dp)
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF6366F1))
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-private fun getRandomColor(seed: String): Color {
-    val colors = listOf(
-        Color(0xFFEF5350), Color(0xFFEC407A), Color(0xFFAB47BC),
-        Color(0xFF7E57C2), Color(0xFF5C6BC0), Color(0xFF42A5F5),
-        Color(0xFF26A69A), Color(0xFF66BB6A), Color(0xFFFFA726)
-    )
-    return colors[seed.hashCode().coerceAtLeast(0) % colors.size]
-}
-
-@Preview(showBackground = true)
+@Preview(showBackground = true, name = "Light Mode")
 @Composable
 fun HomeScreenPreview() {
-    ChatEasyTheme {
+    ChatEasyTheme(darkTheme = false) {
+        val currentTime = System.currentTimeMillis()
+        val mockContacts = listOf(
+            ChatUser(uid = "1", name = "Elena Thorne", lastMessage = "The editorial draft look...", lastMessageTimestamp = currentTime),
+            ChatUser(uid = "2", name = "Marcus Chen", lastMessage = "Let's connect on the new fl...", lastMessageTimestamp = currentTime - 86400000),
+            ChatUser(uid = "3", name = "Sophia Aris", lastMessage = "The presentation was very ...", lastMessageTimestamp = currentTime - 86400000 * 3),
+            ChatUser(uid = "4", name = "Julian Vane", lastMessage = "Did you get a chance to re...", lastMessageTimestamp = currentTime - 86400000 * 5),
+            ChatUser(uid = "5", name = "Sarah Jenkins", lastMessage = "Thanks for the feedback o...", lastMessageTimestamp = currentTime - 86400000 * 7)
+        )
+        HomeScreenContent(
+            state = HomeScreenState(contacts = mockContacts),
+            hasPermission = true,
+            onGrantPermission = {},
+            onContactClick = {},
+            onSettingsClick = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, name = "Dark Mode", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+fun HomeScreenDarkPreview() {
+    ChatEasyTheme(darkTheme = true) {
         val currentTime = System.currentTimeMillis()
         val mockContacts = listOf(
             ChatUser(uid = "1", name = "Elena Thorne", lastMessage = "The editorial draft look...", lastMessageTimestamp = currentTime),
